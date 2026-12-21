@@ -1,0 +1,14 @@
+{
+  "version": 1,
+  "bpm": 120,
+  "events": [
+    {"note": "C5", "duration": "4", "rest": "8"},
+    {"note": "D5", "duration": "8"},
+    {"note": "E5", "duration": "4."},
+    {"note": "D5", "duration": "8"},
+    {"note": "G5", "duration": "4", "dynamics": "f"},
+    {"note": "F#5", "duration": "8"},
+    {"note": "G5", "duration": "8"},
+    {"note": "C5", "duration": "2"}
+  ]
+}
