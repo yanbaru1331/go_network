@@ -62,11 +62,22 @@ func score(p *music.Player) error {
 	return nil
 }
 
-// writeWAV appends a PCM header to the short, bounded demo via stdout.
+// writeWAV renders the original short demo, whose length is not known up front.
 func writeWAV(w io.Writer, p *music.Player) error {
 	var pcm bytes.Buffer
 	if err := p.Render(&pcm); err != nil {
 		return err
+	}
+	if err := writeHeader(w, int64(pcm.Len())); err != nil {
+		return err
+	}
+	_, err := pcm.WriteTo(w)
+	return err
+}
+
+func writeHeader(w io.Writer, length int64) error {
+	if length < 0 || length > 1<<32-1-36 {
+		return fmt.Errorf("score too long for WAV")
 	}
 	header := struct {
 		RIFF             [4]byte
@@ -79,15 +90,11 @@ func writeWAV(w io.Writer, p *music.Player) error {
 		Data             [4]byte
 		Length           uint32
 	}{
-		[4]byte([]byte("RIFF")), uint32(36 + pcm.Len()), [8]byte([]byte("WAVEfmt ")),
+		[4]byte([]byte("RIFF")), uint32(36 + length), [8]byte([]byte("WAVEfmt ")),
 		16, 1, 1, music.SampleRate, 2 * music.SampleRate, 2, 16,
-		[4]byte([]byte("data")), uint32(pcm.Len()),
+		[4]byte([]byte("data")), uint32(length),
 	}
-	if err := binary.Write(w, binary.LittleEndian, header); err != nil {
-		return err
-	}
-	_, err := pcm.WriteTo(w)
-	return err
+	return binary.Write(w, binary.LittleEndian, header)
 }
 
 func run() error {

@@ -3,6 +3,7 @@ package main
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"os"
 	"time"
@@ -37,7 +38,11 @@ func runMelody(ctx context.Context, path string, wav, events bool) error {
 				return err
 			}
 		}
-		return writeWAV(os.Stdout, p)
+		frames := int64(s.EndTick) * 60 * music.SampleRate / int64(s.BPM*music.TicksPerBeat)
+		if err := writeHeader(os.Stdout, 2*frames); err != nil {
+			return err
+		}
+		return p.Render(os.Stdout)
 	}
 	return streamDemo(ctx, s)
 }
@@ -65,6 +70,13 @@ func streamDemo(ctx context.Context, s sheet.Score) error {
 		case <-time.After(time.Until(start.Add(due - 50*time.Millisecond))):
 		}
 		if err := m.Push(e.Seq, e.Tick, e.Data); err != nil {
+			if errors.Is(err, music.ErrLate) || errors.Is(err, music.ErrEarly) {
+				fmt.Fprintf(os.Stderr, "skipped seq=%d tick=%d: %v\n", e.Seq, e.Tick, err)
+				continue
+			}
+			if errors.Is(err, music.ErrFinished) {
+				return <-done
+			}
 			cancel()
 			<-done
 			return fmt.Errorf("seq=%d tick=%d: %w", e.Seq, e.Tick, err)
