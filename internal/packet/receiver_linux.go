@@ -1,13 +1,13 @@
 package packet
 
 import (
-	"fmt"
+	"context"
 	"net"
 	"syscall"
+	"time"
 )
 
-// Receive は lo で受信した IPv4 パケットから音情報を抽出して表示する。
-func Receive() error {
+func capture(ctx context.Context, emit func(byte, []byte) error) error {
 	// Bind で lo と IPv4 を指定するまで受信を開始しない。
 	fd, err := syscall.Socket(syscall.AF_PACKET, syscall.SOCK_RAW, 0)
 	if err != nil {
@@ -31,11 +31,18 @@ func Receive() error {
 	if err := syscall.Bind(fd, addr); err != nil {
 		return err
 	}
+	timeout := syscall.NsecToTimeval((100 * time.Millisecond).Nanoseconds())
+	if err := syscall.SetsockoptTimeval(fd, syscall.SOL_SOCKET, syscall.SO_RCVTIMEO, &timeout); err != nil {
+		return err
+	}
 
 	buf := make([]byte, 14+65535) // Ethernet ヘッダー + 最大長の IPv4 パケット
 
-	for {
+	for ctx.Err() == nil {
 		n, _, err := syscall.Recvfrom(fd, buf, 0)
+		if err == syscall.EAGAIN || err == syscall.EINTR {
+			continue
+		}
 		if err != nil {
 			return err
 		}
@@ -44,12 +51,11 @@ func Receive() error {
 		if !ok {
 			continue
 		}
-		note, ok := convert(protocol, raw)
-		if !ok {
-			continue
+		if err := emit(protocol, raw); err != nil {
+			return err
 		}
-		fmt.Printf("Protocol: %d, Music Data: %+v\n", protocol, note)
 	}
+	return ctx.Err()
 }
 
 func htons(value uint16) uint16 {

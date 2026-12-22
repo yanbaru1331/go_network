@@ -13,7 +13,19 @@ func decodePacket(frame []byte) (protocol byte, musicData []byte, ok bool) {
 		return 0, nil, false
 	}
 
-	ip := frame[14:]
+	return decodeIPv4(frame[14:])
+}
+
+// decodeLoopback は DLT_NULL で届いた IPv4 パケットをデコードする。
+func decodeLoopback(frame []byte) (protocol byte, musicData []byte, ok bool) {
+	const ipv4Family = 2
+	if len(frame) < 4 || binary.NativeEndian.Uint32(frame) != ipv4Family {
+		return 0, nil, false
+	}
+	return decodeIPv4(frame[4:])
+}
+
+func decodeIPv4(ip []byte) (protocol byte, musicData []byte, ok bool) {
 	if len(ip) < 20 || ip[0]>>4 != 4 {
 		return 0, nil, false
 	}

@@ -2,8 +2,10 @@ package packet
 
 import (
 	"bytes"
-	"go_network/internal/music"
+	"encoding/binary"
 	"testing"
+
+	"go_network/internal/music"
 )
 
 func TestParseOptions(t *testing.T) {
@@ -68,6 +70,25 @@ func TestDecodePacket(t *testing.T) {
 		if _, _, ok := decodePacket(bad); ok {
 			t.Errorf("accepted %s", tc.name)
 		}
+	}
+}
+
+func TestDecodeLoopback(t *testing.T) {
+	frame := make([]byte, 4+24)
+	binary.NativeEndian.PutUint32(frame, 2)
+	ip := frame[4:]
+	ip[0], ip[3], ip[9] = 0x46, 24, 17
+	copy(ip[20:], []byte{30, 4, 0x46, 0x02})
+	protocol, data, ok := decodeLoopback(frame)
+	if !ok || protocol != 17 || !bytes.Equal(data, []byte{0x46, 0x02}) {
+		t.Fatalf("protocol=%d data=% x ok=%t", protocol, data, ok)
+	}
+	if _, _, ok := decodeLoopback(frame[:3]); ok {
+		t.Error("accepted truncated loopback header")
+	}
+	binary.NativeEndian.PutUint32(frame, 30)
+	if _, _, ok := decodeLoopback(frame); ok {
+		t.Error("accepted IPv6 address family")
 	}
 }
 

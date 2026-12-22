@@ -7,8 +7,6 @@ import (
 	"fmt"
 	"io"
 	"math"
-	"os"
-	"os/exec"
 	"sync"
 	"time"
 )
@@ -184,27 +182,11 @@ func (p *Player) Render(w io.Writer) error {
 	return err
 }
 
-// Play は PipeWire に直接出力し、Finish 後の再生完了か ctx の中断まで待つ。
+// Play は既定の音声出力を使い、Finish 後の再生完了か ctx の中断まで待つ。
 func (p *Player) Play(ctx context.Context) error {
 	if err := p.start(); err != nil {
 		return err
 	}
 	defer p.Finish()
 	return playPCM(ctx, p.mix)
-}
-
-func playPCM(ctx context.Context, mix func([]float64) int) error {
-	cmd := exec.CommandContext(ctx, "pw-cat", "--playback", "--raw",
-		"--rate", fmt.Sprint(SampleRate), "--channels", "1", "--format", "s16",
-		"--latency", "10ms", "-")
-	cmd.Stdin = &pcmStream{mix: mix, next: time.Now().Add(-lookAhead)}
-	cmd.Stderr = os.Stderr
-	err := cmd.Run()
-	if ctx.Err() != nil {
-		return ctx.Err()
-	}
-	if err != nil {
-		return fmt.Errorf("music: PipeWire: %w", err)
-	}
-	return nil
 }
