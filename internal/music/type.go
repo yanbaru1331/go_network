@@ -3,7 +3,7 @@ package music
 // 3bitで発音なし・全音符〜64分音符を表現する
 type Duration uint8
 
-// 6bitで各種パラメータをつける
+// Accidental はナチュラル・シャープ・フラットを表す。
 type Accidental uint8
 
 // 2bitで強弱を表現する
