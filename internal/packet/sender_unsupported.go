@@ -2,8 +2,17 @@
 
 package packet
 
-import "errors"
+import (
+	"errors"
+	"net"
+)
+
+var errUnsupported = errors.New("packet: sending requires Linux or macOS")
 
 func sendLoopback([musicOptionLen]byte) error {
-	return errors.New("packet: sending requires Linux or macOS")
+	return errUnsupported
+}
+
+func sendRawPacket(byte, [musicOptionLen]byte, []byte, net.IP) error {
+	return errUnsupported
 }

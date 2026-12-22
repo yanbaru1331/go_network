@@ -1,20 +1,50 @@
 package main
 
 import (
+	"flag"
 	"fmt"
 	"log"
+	"slices"
+	"strings"
+	"time"
 
 	"go_network/internal/music"
 	"go_network/internal/packet"
 )
 
 func main() {
+	names := []string{"do", "re", "mi", "fa", "sol", "la", "si"}
+	name := flag.String("note", "re", "送信する音名 ("+strings.Join(names, ", ")+")")
+	scale := flag.Bool("scale", false, "ドレミファソラシドを120 BPMで送信する")
+	flag.Parse()
+	if flag.NArg() != 0 || (*scale && flag.NFlag() > 1) {
+		log.Fatal("use -note <name> or -scale")
+	}
+
+	if *scale {
+		next := time.Now()
+		for pitch := music.Do; pitch <= music.Si; pitch++ {
+			send(pitch, 4)
+			next = next.Add(500 * time.Millisecond)
+			time.Sleep(time.Until(next))
+		}
+		send(music.Do, 5)
+		return
+	}
+	pitch := slices.Index(names, strings.ToLower(*name))
+	if pitch < 0 {
+		log.Fatalf("unknown note %q (choose %s)", *name, strings.Join(names, ", "))
+	}
+	send(music.Pitch(pitch), 4)
+}
+
+func send(pitch music.Pitch, octave byte) {
 	note := music.Data{
-		Pitch: music.Re, Octave: 4,
+		Pitch: pitch, Octave: octave,
 		NoteDuration: music.Quarter, Dynamics: music.MezzoForte,
 	}
-	if err := packet.SendUDP(note); err != nil {
-		log.Fatal(err)
+	if err := packet.Send(note); err != nil {
+		log.Fatalf("pitch %d: %v", pitch, err)
 	}
-	fmt.Printf("Sent UDP to 127.0.0.1, Music Data: %+v\n", note)
+	fmt.Printf("Sent %c%d to 127.0.0.1, Music Data: %+v\n", "CDEFGAB"[pitch], octave, note)
 }

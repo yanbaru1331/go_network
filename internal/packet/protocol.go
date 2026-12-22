@@ -18,3 +18,13 @@ var pitchByProtocol = map[byte]music.Pitch{
 	89:          music.La,  // OSPF
 	132:         music.Si,  // SCTP
 }
+
+// ピッチから対応する IPv4 Protocol
+func protocolByPitch(pitch music.Pitch) (byte, bool) {
+	for protocol, p := range pitchByProtocol {
+		if p == pitch {
+			return protocol, true
+		}
+	}
+	return 0, false
+}

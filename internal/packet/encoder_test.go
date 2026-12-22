@@ -6,6 +6,28 @@ import (
 	"go_network/internal/music"
 )
 
+func TestProtocolByPitch(t *testing.T) {
+	for pitch := music.Do; pitch <= music.Si; pitch++ {
+		protocol, ok := protocolByPitch(pitch)
+		if !ok {
+			t.Errorf("missing protocol for pitch %d", pitch)
+			continue
+		}
+		note := music.Data{Pitch: pitch, Octave: 4, NoteDuration: music.Quarter, Dynamics: music.MezzoForte}
+		option, err := encodeOption(note)
+		if err != nil {
+			t.Fatal(err)
+		}
+		got, ok := convert(protocol, option[2:])
+		if !ok || got != note {
+			t.Errorf("pitch %d via protocol %d: got %+v, ok=%t", pitch, protocol, got, ok)
+		}
+	}
+	if protocol, ok := protocolByPitch(music.Si + 1); ok || protocol != 0 {
+		t.Errorf("invalid pitch: got (%d, %t), want (0, false)", protocol, ok)
+	}
+}
+
 func TestEncodeOption(t *testing.T) {
 	for _, tc := range []struct {
 		note music.Data
