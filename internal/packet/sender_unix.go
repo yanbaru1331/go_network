@@ -10,7 +10,7 @@ import (
 	"github.com/google/gopacket/layers"
 )
 
-func sendLoopback(option [musicOptionLen]byte) error {
+func sendLoopback(option []byte) error {
 	// 自分の一時ポート宛てに送り、他のアプリへの配送や ICMP Port Unreachable を避ける。
 	conn, err := net.ListenUDP("udp4", &net.UDPAddr{IP: net.IPv4(127, 0, 0, 1)})
 	if err != nil {
@@ -24,7 +24,7 @@ func sendLoopback(option [musicOptionLen]byte) error {
 	}
 	var optErr error
 	if err := raw.Control(func(fd uintptr) {
-		optErr = syscall.SetsockoptString(int(fd), syscall.IPPROTO_IP, syscall.IP_OPTIONS, string(option[:]))
+		optErr = syscall.SetsockoptString(int(fd), syscall.IPPROTO_IP, syscall.IP_OPTIONS, string(option))
 	}); err != nil {
 		return err
 	}
@@ -39,7 +39,7 @@ func sendLoopback(option [musicOptionLen]byte) error {
 
 func sendRawPacket(
 	protocol byte,
-	option [musicOptionLen]byte,
+	option []byte,
 	payload []byte,
 	targetIP net.IP,
 ) error {
@@ -54,7 +54,7 @@ func sendRawPacket(
 	}
 	defer syscall.Close(fd)
 
-	options := string(option[:])
+	options := string(option)
 	if layers.IPProtocol(protocol) == layers.IPProtocolIGMP {
 		// IGMPv2 の Router Alert は音符オプションの後ろに配置する。
 		options += "\x94\x04\x00\x00"

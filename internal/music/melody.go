@@ -121,15 +121,21 @@ func (m *Melody) mix(dst []float64) int {
 	return count
 }
 
-// Play は endTick または ctx のキャンセルまで出力する。先頭受信前は無音。
-func (m *Melody) Play(ctx context.Context) error {
+func (m *Melody) start() error {
 	m.mu.Lock()
+	defer m.mu.Unlock()
 	if m.playing {
-		m.mu.Unlock()
 		return ErrStarted
 	}
 	m.playing = true
-	m.mu.Unlock()
+	return nil
+}
+
+// Play は endTick または ctx のキャンセルまで出力する。先頭受信前は無音。
+func (m *Melody) Play(ctx context.Context) error {
+	if err := m.start(); err != nil {
+		return err
+	}
 	err := playPCM(ctx, m.mix)
 	m.mu.Lock()
 	m.finished = true

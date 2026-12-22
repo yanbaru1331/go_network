@@ -21,7 +21,7 @@ mise exec -- go test ./internal/music ./cmd/musicdemo
 
 macOS では Core Audio がシステム設定の出力先に再生します。内蔵スピーカーで聴く場合は「システム設定 → サウンド → 出力」で選択します。
 
-同じ Mac で `cmd/sender` から送った音符は、`cmd/receiver` が `lo0` で受信し、120 BPM で再生します。[送受信の手順](../../README.md)を参照してください。
+同じ Mac で `cmd/sender` から送った音符は、`cmd/receiver` が `lo0` で受信します。単音と音階は120 BPM、`-score` の曲は楽譜の BPM で再生します。[送受信の手順](../../README.md)を参照してください。
 
 Linux での直接再生には PipeWire の `pw-cat` が必要です。`wpctl status` で出力先が `auto_null` だけなら、WAV を別の端末で再生できます。次は Mac のターミナルで実行する例です。
 

@@ -9,10 +9,10 @@ import (
 
 var errUnsupported = errors.New("packet: sending requires Linux or macOS")
 
-func sendLoopback([musicOptionLen]byte) error {
+func sendLoopback([]byte) error {
 	return errUnsupported
 }
 
-func sendRawPacket(byte, [musicOptionLen]byte, []byte, net.IP) error {
+func sendRawPacket(byte, []byte, []byte, net.IP) error {
 	return errUnsupported
 }

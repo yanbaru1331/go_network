@@ -2,9 +2,9 @@
 
 IPv4 の Protocol 番号で音名を、IPv4 オプションでオクターブや長さ、強弱を伝えます。
 
-## Mac 内でドレミファソラシドを鳴らす
+## Mac 内で JSON 楽譜を演奏する
 
-ターミナルを2つ開き、両方ともプロジェクトのルートで実行します。
+ターミナルを2つ開き、両方ともプロジェクトのルートで実行します。楽譜用のパケットを受け取るため、以前の receiver は Ctrl+C で止めてビルドし直してください。
 
 **1. 受信を開始する**
 
@@ -25,8 +25,23 @@ sudo "$d/receiver"
 ```sh
 d=$(mktemp -d) &&
 mise exec -- go build -o "$d/sender" ./cmd/sender &&
+sudo "$d/sender" -score examples/twinkle.json
+```
+
+[きらきら星](examples/twinkle.json) は100 BPM、42音、28.8秒です。送信側が楽譜をすべて読み込んでから演奏を始めます。受信側は各パケットの BPM を使うため、曲ごとの設定変更は不要です。
+
+短い曲や音階を続けて送る場合は、送信側の同じターミナルで実行します。
+
+```sh
+sudo "$d/sender" -score cmd/musicdemo/melody.json
 sudo "$d/sender" -scale
 ```
+
+[短いサンプル](cmd/musicdemo/melody.json) は120 BPM、4秒です。休符、付点、強弱、シャープの書き方は[楽譜の形式](internal/score/README.md)を参照してください。
+
+`-score` のときだけ、音符の IPv4 オプションを4バイトから24バイトに拡張し、演奏ID、BPM、連番、開始 tick、終了 tick を付けます。新しい曲が届くと前の曲から切り替わります。演奏中に送信を止めると、受信済みの音まで鳴り、残りは無音になります。
+
+## 音階と単音
 
 `-scale` は C4 から C5 まで四分音符を0.5秒間隔で8件送ります。受信側の Protocol は順に `6 17 1 2 47 89 132 6` です。受信を終了するには最初のターミナルで Ctrl+C を押します。
 

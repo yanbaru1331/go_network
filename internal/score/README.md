@@ -34,26 +34,25 @@ mise exec -- go run ./cmd/musicdemo -score cmd/musicdemo/melody.json -wav > melo
 
 ## 送信と再生の境界
 
-送信側では `s, err := score.Parse(r)` の成功後、`s.Events` を順番に渡す。1イベントあたりの受け渡し案は次のとおり。各イベントに BPM と EndTick があれば途中からでも開始できる。
+[`sender -score` の実行手順](../../README.md)に従って起動する。`s, err := score.Parse(r)` の成功後、`s.Events` を順番に送る。各イベントに BPM と EndTick を付けるので、途中からでも開始できる。
 
 | 値 | 役割 |
 | --- | --- |
-| 演奏ID | 送信側で決める。演奏ごとに別のIDを使い、終了済みのIDは受信側で除外する |
+| 演奏ID | 同一マシンでの演奏開始時刻（Unix ナノ秒）。新しいIDで曲を切り替え、古いIDは無視する |
 | s.BPM / s.EndTick | 四分音符基準のテンポと曲末の絶対位置 |
 | e.Seq / e.Tick | 0始まりの連番と曲頭からの開始位置。両方 uint32 |
 | e.Data | 既存の music.Data |
 
-受信側では演奏IDごとに1つだけ `music.NewMelody(bpm, endTick)` を作る。最初のイベントを受け付けたら、別の goroutine で `Play` を1回開始し、後続イベントを同じインスタンスへ渡す。
+受信側では演奏IDごとに1つだけ `music.NewMelody(bpm, endTick)` を作る。最初のイベントを受け付けたら、再生中のプレイヤーに曲をセットする。
 
 ```go
 m, err := music.NewMelody(bpm, endTick)
 if err != nil { return err }
 if err := m.Push(first.Seq, first.Tick, first.Data); err != nil { return err }
-done := make(chan error, 1)
-go func() { done <- m.Play(ctx) }()
+if err := player.SetMelody(m); err != nil { return err }
 ```
 
-以降は `m.Push(e.Seq, e.Tick, e.Data)` を呼ぶ。受信ループでは `done` も監視する。曲末に自動終了し、中断する場合は ctx をキャンセルする。受信ごとにプレイヤーを作り直したり、音価分だけ受信を止めたりしない。
+以降は `m.Push(e.Seq, e.Tick, e.Data)` を呼ぶ。曲末にその曲の再生が終わっても、プレイヤーと受信ループは次の入力を待つ。
 
 | 状態 | 動作 |
 | --- | --- |
@@ -64,4 +63,4 @@ go func() { done <- m.Play(ctx) }()
 | ErrConflict | 同じ連番の内容違い、時間の重なり、連番と時刻の矛盾。入力を拒否して既存の予約を維持 |
 | ErrFinished | 演奏終了。新しい演奏IDのときだけ作り直す |
 
-デモの送信タイミングは曲頭から `max(0, Tick × 60000 / (32 × BPM) − 50)` ミリ秒後。150 ms は予約できる範囲で、開始前の待ち時間は設けない。発音期限は PCM 生成位置で判定する。約20 msの生成先読みやデバイス遅延があり、通信環境に合わせた調整は未実施。
+送信タイミングは曲頭から `max(0, Tick × 60000 / (32 × BPM) − 50)` ミリ秒後。150 ms は予約できる範囲で、開始前の待ち時間は設けない。発音期限は PCM 生成位置で判定する。約20 msの生成先読みやデバイス遅延があり、通信環境に合わせた調整は未実施。

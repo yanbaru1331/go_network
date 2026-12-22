@@ -16,9 +16,16 @@ func main() {
 	names := []string{"do", "re", "mi", "fa", "sol", "la", "si"}
 	name := flag.String("note", "re", "送信する音名 ("+strings.Join(names, ", ")+")")
 	scale := flag.Bool("scale", false, "ドレミファソラシドを120 BPMで送信する")
+	path := flag.String("score", "", "JSON 楽譜を曲の BPM で送信する")
 	flag.Parse()
-	if flag.NArg() != 0 || (*scale && flag.NFlag() > 1) {
-		log.Fatal("use -note <name> or -scale")
+	if flag.NArg() != 0 || flag.NFlag() > 1 {
+		log.Fatal("use -note <name>, -scale or -score <file>")
+	}
+	if *path != "" {
+		if err := sendScore(*path, packet.SendTimed); err != nil {
+			log.Fatal(err)
+		}
+		return
 	}
 
 	if *scale {

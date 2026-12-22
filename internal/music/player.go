@@ -29,6 +29,7 @@ var (
 type Player struct {
 	mu                sync.Mutex
 	tracks            [MaxTracks]track
+	melody            *Melody
 	denom             int
 	started, finished bool
 }
@@ -78,6 +79,26 @@ func (p *Player) Enqueue(id int, notes ...Data) error {
 	return nil
 }
 
+// SetMelody は先頭イベントを予約済みの曲に切り替える。
+// 出力デバイスは単音と共有し、曲の BPM は Melody が管理する。
+func (p *Player) SetMelody(m *Melody) error {
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	if p.finished {
+		return ErrFinished
+	}
+	if err := m.start(); err != nil {
+		return err
+	}
+	if old := p.melody; old != nil {
+		old.mu.Lock()
+		old.finished = true
+		old.mu.Unlock()
+	}
+	p.melody = m
+	return nil
+}
+
 // Finish は入力だけを締め切る。再生中の音と予約済みの音は最後まで流す。
 func (p *Player) Finish() {
 	p.mu.Lock()
@@ -115,8 +136,15 @@ func (t *track) mix(dst []float64, denom int) int {
 func (p *Player) mix(dst []float64) int {
 	p.mu.Lock()
 	defer p.mu.Unlock()
-	clear(dst)
 	n := 0
+	if p.melody != nil {
+		n = p.melody.mix(dst)
+		if n == 0 {
+			p.melody = nil
+		}
+	} else {
+		clear(dst)
+	}
 	for i := range p.tracks {
 		n = max(n, p.tracks[i].mix(dst, p.denom))
 	}

@@ -12,7 +12,8 @@ import (
 )
 
 // 先頭の IPv4 オプションが音情報のパケットだけを Go に渡す。
-var musicFilter = fmt.Sprintf("ip and (ip[0] & 0x0f) >= 6 and ip[20] = %d and ip[21] = %d", musicOptionType, musicOptionLen)
+var musicFilter = fmt.Sprintf("ip and (ip[0] & 0x0f) >= 6 and ip[20] = %d and (ip[21] = %d or ip[21] = %d)",
+	musicOptionType, musicOptionLen, scoreOptionLen)
 
 func capture(ctx context.Context, emit func(byte, []byte) error) error {
 	const device = "lo0"

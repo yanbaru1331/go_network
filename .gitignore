@@ -1,4 +1,7 @@
 
 *.json
+!/examples/twinkle.json
 *.lock
 .codex*
+
+*.json
