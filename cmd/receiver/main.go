@@ -10,17 +10,15 @@ import (
 	"os"
 	"os/signal"
 	"runtime"
+	"time"
 
 	"go_network/internal/music"
 	"go_network/internal/packet"
 )
 
-func run(ctx context.Context, play bool) error {
+func run(ctx context.Context, device string, play, traffic bool) error {
 	if !play {
-		return packet.Receive(ctx, func(event packet.Event) error {
-			printNote(event)
-			return nil
-		})
+		return receive(ctx, device, traffic, nil)
 	}
 	player, err := music.NewPlayer(120)
 	if err != nil {
@@ -34,15 +32,7 @@ func run(ctx context.Context, play bool) error {
 		cancel()
 	}()
 
-	var current performance
-	receiveErr := packet.Receive(ctx, func(event packet.Event) error {
-		if err := current.push(player, event); err != nil {
-			log.Printf("skipped protocol %d: %v", event.Protocol, err)
-			return nil
-		}
-		printNote(event)
-		return nil
-	})
+	receiveErr := receive(ctx, device, traffic, player)
 	cancel()
 	playErr := <-played
 	if receiveErr != nil && !errors.Is(receiveErr, context.Canceled) {
@@ -51,12 +41,45 @@ func run(ctx context.Context, play bool) error {
 	return playErr
 }
 
+func receive(ctx context.Context, device string, traffic bool, player *music.Player) error {
+	var current performance
+	var limiter trafficLimiter
+	return packet.Receive(ctx, device, func(event packet.Event) error {
+		if event.FromTraffic && (!traffic || !limiter.allow(event.Protocol, time.Now())) {
+			return nil
+		}
+		if player != nil {
+			if err := current.push(player, event); err != nil {
+				log.Printf("skipped protocol %d: %v", event.Protocol, err)
+				return nil
+			}
+		}
+		printNote(event)
+		return nil
+	})
+}
+
+// 通常通信の音は 120 BPM の十六分音符 (125 ms)。同じ音が溜まらないよう間引く。
+type trafficLimiter [256]time.Time
+
+func (next *trafficLimiter) allow(protocol byte, now time.Time) bool {
+	if now.Before(next[protocol]) {
+		return false
+	}
+	next[protocol] = now.Add(150 * time.Millisecond)
+	return true
+}
+
 type performance struct {
 	bpm    int
 	melody *music.Melody
 }
 
 func (p *performance) push(player *music.Player, event packet.Event) error {
+	if event.FromTraffic {
+		// 0 は sender の単音用。通常通信は音名ごとに別トラックで鳴らす。
+		return player.Enqueue(1+int(event.Data.Pitch), event.Data)
+	}
 	t := event.Timing
 	if t == nil {
 		return player.Enqueue(0, event.Data)
@@ -88,6 +111,9 @@ func (p *performance) push(player *music.Player, event packet.Event) error {
 }
 
 func printNote(event packet.Event) {
+	if event.FromTraffic {
+		fmt.Print("[traffic] ")
+	}
 	if t := event.Timing; t != nil {
 		fmt.Printf("BPM=%d seq=%d tick=%d ", t.BPM, t.Seq, t.Tick)
 	}
@@ -95,11 +121,20 @@ func printNote(event packet.Event) {
 }
 
 func main() {
+	defaultDevice := "lo"
+	if runtime.GOOS == "darwin" {
+		defaultDevice = "lo0"
+	}
+	device := flag.String("iface", defaultDevice, "受信するネットワークインターフェース名 (例: eth0, en0)")
+	traffic := flag.Bool("traffic", true, "IPv4 オプションのない通常通信も音にする")
 	play := flag.Bool("play", runtime.GOOS == "darwin", "受信した音符を再生する")
 	flag.Parse()
+	if *device == "" || flag.NArg() != 0 {
+		log.Fatal("受信インターフェースは -iface <名前> で指定してください")
+	}
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt)
 	defer stop()
-	if err := run(ctx, *play); err != nil && !errors.Is(err, context.Canceled) {
+	if err := run(ctx, *device, *play, *traffic); err != nil && !errors.Is(err, context.Canceled) {
 		log.Fatal(err)
 	}
 }

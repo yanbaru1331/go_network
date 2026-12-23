@@ -2,6 +2,20 @@
 
 IPv4 の Protocol 番号で音名を、IPv4 オプションでオクターブや長さ、強弱を伝えます。
 
+## 普段の通信を音で聴く
+
+Mac で `en0` を使っている場合は、次のコマンドで受信を開始してブラウザなどで通信します。sender は不要です。
+
+```sh
+d=$(mktemp -d) &&
+mise exec -- go build -o "$d/receiver" ./cmd/receiver &&
+sudo "$d/receiver" -iface en0
+```
+
+IPv4 オプションのない通信は、下の対応表に従って TCP はド、UDP はレ、ICMP はミなどの音に変わります。オクターブ4、十六分音符（125ミリ秒）、強さ mp で、同じプロトコルは150ミリ秒に1回まで鳴ります。ログには `[traffic]` が付きます。IPv6 と対応表にないプロトコルは対象外です。
+
+受信インターフェースの既定値は Linux では `lo`、macOS では `lo0` です。Linux では再生を有効にして、例えば `sudo "$d/receiver" -iface eth0 -play` で起動します。終了は Ctrl+C です。
+
 ## Mac 内で JSON 楽譜を演奏する
 
 ターミナルを2つ開き、両方ともプロジェクトのルートで実行します。楽譜用のパケットを受け取るため、以前の receiver は Ctrl+C で止めてビルドし直してください。
@@ -13,10 +27,10 @@ IPv4 の Protocol 番号で音名を、IPv4 オプションでオクターブや
 ```sh
 d=$(mktemp -d) &&
 mise exec -- go build -o "$d/receiver" ./cmd/receiver &&
-sudo "$d/receiver"
+sudo "$d/receiver" -traffic=false
 ```
 
-パスワードを入力して受信待ちになったら、最初のターミナルを開いたままにします。音を出さずに確認するには `sudo "$d/receiver" -play=false` を使います。
+付属の sender は `127.0.0.1` 宛てに送るため、既定のループバックで受信します。`-traffic=false` で通常通信を除き、音符情報付きのパケットだけを再生します。受信ログだけを確認するには `-play=false` も付けます。受信待ちになったら、最初のターミナルを開いたままにします。
 
 **2. 別のターミナルから送る**
 

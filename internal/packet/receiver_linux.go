@@ -2,25 +2,25 @@ package packet
 
 import (
 	"context"
+	"fmt"
 	"net"
 	"syscall"
 	"time"
 )
 
-func capture(ctx context.Context, emit func(byte, []byte) error) error {
-	// Bind で lo と IPv4 を指定するまで受信を開始しない。
+func capture(ctx context.Context, device string, emit func(byte, []byte) error) error {
+	iface, err := net.InterfaceByName(device)
+	if err != nil {
+		return fmt.Errorf("capture %s: %w", device, err)
+	}
+
+	// Bind でインターフェースと IPv4 を指定するまで受信を開始しない。
 	fd, err := syscall.Socket(syscall.AF_PACKET, syscall.SOCK_RAW, 0)
 	if err != nil {
 		return err
 	}
 
 	defer syscall.Close(fd)
-
-	// NICの取得
-	iface, err := net.InterfaceByName("lo")
-	if err != nil {
-		return err
-	}
 
 	addr := &syscall.SockaddrLinklayer{
 		Protocol: htons(syscall.ETH_P_IP),

@@ -6,7 +6,7 @@ import (
 	"go_network/internal/music"
 )
 
-// decodePacket は Ethernet フレームから IPv4 の Protocol と音情報を取り出す。
+// decodePacket は Ethernet フレームから IPv4フレームを取り出す。
 // 戻り値の音情報は受信バッファを参照するため、次の受信までに使う。
 func decodePacket(frame []byte) (protocol byte, musicData []byte, ok bool) {
 	if len(frame) < 14 || binary.BigEndian.Uint16(frame[12:14]) != 0x0800 {
@@ -16,7 +16,7 @@ func decodePacket(frame []byte) (protocol byte, musicData []byte, ok bool) {
 	return decodeIPv4(frame[14:])
 }
 
-// decodeLoopback は DLT_NULL で届いた IPv4 パケットをデコードする。
+// loは先頭が4byteのDLT_NULLヘッダで、IPv4パケットはその後に続く。
 func decodeLoopback(frame []byte) (protocol byte, musicData []byte, ok bool) {
 	const ipv4Family = 2
 	if len(frame) < 4 || binary.NativeEndian.Uint32(frame) != ipv4Family {
@@ -37,6 +37,10 @@ func decodeIPv4(ip []byte) (protocol byte, musicData []byte, ok bool) {
 		return 0, nil, false
 	}
 
+	// オプションなしは nil で示す。壊れた音符を通常通信として扱わない。
+	if headerLen == 20 {
+		return ip[9], nil, true
+	}
 	musicData, ok = parseOptions(ip[20:headerLen])
 	return ip[9], musicData, ok
 }

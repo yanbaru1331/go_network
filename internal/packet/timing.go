@@ -4,6 +4,8 @@ import (
 	"encoding/binary"
 	"fmt"
 	"math"
+
+	"go_network/internal/music"
 )
 
 // 音符4バイトの後に BPM、連番、開始tick（ビッグエンディアン）を置く。
@@ -39,8 +41,20 @@ func (t Timing) option(note [musicOptionLen]byte) []byte {
 	return b[:]
 }
 
-// raw は Type と Length を除いたオプションの内容。
+// raw は Type と Length を除いたオプションの内容。IPv4 オプションなしなら nil。
 func decodeEvent(protocol byte, raw []byte) (Event, bool) {
+	if raw == nil {
+		pitch, ok := pitchByProtocol[protocol]
+		if !ok {
+			return Event{}, false
+		}
+		return Event{
+			Protocol: protocol, FromTraffic: true,
+			Data: music.Data{
+				Pitch: pitch, Octave: 4, NoteDuration: music.Sixteenth, Dynamics: music.MezzoPiano,
+			},
+		}, true
+	}
 	if len(raw) != musicOptionLen-2 && len(raw) != scoreOptionLen-2 {
 		return Event{}, false
 	}

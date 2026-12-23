@@ -14,29 +14,55 @@ import (
 	"github.com/google/gopacket/pcap"
 )
 
-func TestLoopbackScoreFilter(t *testing.T) {
-	filter, err := pcap.NewBPF(layers.LinkTypeNull, 65539, musicFilter)
-	if err != nil {
-		t.Fatal(err)
-	}
-	// DLT_NULL + IPv4 (IHL=7) + 空のUDPデータグラム。
-	frame := make([]byte, 4+28+8)
-	binary.NativeEndian.PutUint32(frame, 2)
-	ip := frame[4:]
+func TestCaptureFilter(t *testing.T) {
+	// IPv4 (IHL=7) + 空のUDPデータグラム。
+	ip := make([]byte, 28+8)
 	ip[0], ip[3], ip[9] = 0x47, 36, protocolUDP
 	copy(ip[20:], []byte{0x1e, 8, 0x46, 2, 120, 1, 0, 32})
 	ip[33] = 8
-	info := gopacket.CaptureInfo{CaptureLength: len(frame), Length: len(frame)}
-	if !filter.Matches(info, frame) {
-		t.Fatal("filter dropped the 8-byte score option")
-	}
-	protocol, raw, ok := decodeLoopback(frame)
-	if !ok {
-		t.Fatal("failed to decode score frame")
-	}
-	event, ok := decodeEvent(protocol, raw)
-	if !ok || event.Timing == nil || *event.Timing != (Timing{120, 1, 32}) || event.Data.Pitch != music.Re {
-		t.Fatalf("unexpected event: %+v", event)
+
+	loopback := binary.NativeEndian.AppendUint32(nil, 2)
+	ethernet := binary.BigEndian.AppendUint16(make([]byte, 12), 0x0800)
+	for _, tc := range []struct {
+		link   layers.LinkType
+		header []byte
+	}{
+		{layers.LinkTypeNull, loopback},
+		{layers.LinkTypeEthernet, ethernet},
+	} {
+		t.Run(tc.link.String(), func(t *testing.T) {
+			filter, err := pcap.NewBPF(tc.link, 14+65535, captureFilter)
+			if err != nil {
+				t.Fatal(err)
+			}
+			frame := append(tc.header, ip...)
+			info := gopacket.CaptureInfo{CaptureLength: len(frame), Length: len(frame)}
+			if !filter.Matches(info, frame) {
+				t.Fatal("filter dropped the 8-byte score option")
+			}
+			decode := frameDecoder(tc.link)
+			if decode == nil {
+				t.Fatal("missing frame decoder")
+			}
+			protocol, raw, ok := decode(frame)
+			if !ok {
+				t.Fatal("failed to decode score frame")
+			}
+			event, ok := decodeEvent(protocol, raw)
+			if !ok || event.FromTraffic || event.Timing == nil || *event.Timing != (Timing{120, 1, 32}) || event.Data.Pitch != music.Re {
+				t.Fatalf("unexpected event: %+v", event)
+			}
+
+			// 同じリンクでオプションなしの通常通信も受信できる。
+			frame[len(tc.header)] = 0x45
+			if !filter.Matches(info, frame) {
+				t.Fatal("filter dropped ordinary IPv4 traffic")
+			}
+			protocol, raw, ok = decode(frame)
+			if !ok || raw != nil || protocol != protocolUDP {
+				t.Fatalf("unexpected traffic: protocol=%d raw=% x ok=%t", protocol, raw, ok)
+			}
+		})
 	}
 }
 

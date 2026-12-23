@@ -60,7 +60,6 @@ func TestDecodePacket(t *testing.T) {
 		{"not IPv4", 12, 0x86},
 		{"wrong version", 14, 0x66},
 		{"short IHL", 14, 0x44},
-		{"type 30 in payload only", 14, 0x45},
 		{"oversized IHL", 14, 0x4f},
 		{"total length below IHL", 17, 20},
 		{"option extends into payload", 35, 5},
@@ -70,6 +69,36 @@ func TestDecodePacket(t *testing.T) {
 		if _, _, ok := decodePacket(bad); ok {
 			t.Errorf("accepted %s", tc.name)
 		}
+	}
+}
+
+func TestTrafficWithoutIPv4Options(t *testing.T) {
+	frame := make([]byte, 14+20+20)
+	frame[12] = 0x08
+	ip := frame[14:]
+	ip[0], ip[3] = 0x45, 40
+	// ペイロードが音符オプションと同じバイト列でも音符として解釈しない。
+	copy(ip[20:], []byte{30, 4, 0x46, 2})
+	for _, tc := range []struct {
+		protocol byte
+		pitch    music.Pitch
+	}{
+		{6, music.Do}, {17, music.Re}, {1, music.Mi}, {2, music.Fa},
+		{47, music.Sol}, {89, music.La}, {132, music.Si},
+	} {
+		ip[9] = tc.protocol
+		protocol, raw, ok := decodePacket(frame)
+		if !ok || protocol != tc.protocol || raw != nil {
+			t.Fatalf("protocol=%d raw=% x ok=%t", protocol, raw, ok)
+		}
+		event, ok := decodeEvent(protocol, raw)
+		want := music.Data{Pitch: tc.pitch, Octave: 4, NoteDuration: music.Sixteenth, Dynamics: music.MezzoPiano}
+		if !ok || !event.FromTraffic || event.Protocol != protocol || event.Data != want || event.Timing != nil {
+			t.Errorf("unexpected traffic event: %+v, ok=%t", event, ok)
+		}
+	}
+	if _, ok := decodeEvent(253, nil); ok {
+		t.Error("unknown protocol interpreted as traffic note")
 	}
 }
 

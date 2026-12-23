@@ -3,10 +3,25 @@ package main
 import (
 	"errors"
 	"testing"
+	"time"
 
 	"go_network/internal/music"
 	"go_network/internal/packet"
 )
+
+func TestTrafficLimiter(t *testing.T) {
+	var limiter trafficLimiter
+	now := time.Unix(1, 0)
+	if !limiter.allow(6, now) || !limiter.allow(17, now) {
+		t.Fatal("first packet of each protocol should pass")
+	}
+	if limiter.allow(6, now.Add(149*time.Millisecond)) {
+		t.Fatal("allowed a burst of TCP packets")
+	}
+	if !limiter.allow(6, now.Add(150*time.Millisecond)) {
+		t.Fatal("dropped packet after the interval")
+	}
+}
 
 func TestSeqZeroStartsPerformance(t *testing.T) {
 	player, err := music.NewPlayer(120)
