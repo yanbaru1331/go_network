@@ -16,8 +16,8 @@ func Send(note music.Data) error {
 
 // SendTimed は曲中の1イベントを時刻情報付きで送る。
 func SendTimed(note music.Data, timing Timing) error {
-	if !timing.valid(note) {
-		return errors.New("packet: invalid score event")
+	if err := timing.Validate(); err != nil {
+		return err
 	}
 	return send(note, &timing)
 }

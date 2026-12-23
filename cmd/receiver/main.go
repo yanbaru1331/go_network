@@ -6,6 +6,7 @@ import (
 	"flag"
 	"fmt"
 	"log"
+	"math"
 	"os"
 	"os/signal"
 	"runtime"
@@ -51,7 +52,7 @@ func run(ctx context.Context, play bool) error {
 }
 
 type performance struct {
-	timing packet.Timing
+	bpm    int
 	melody *music.Melody
 }
 
@@ -60,17 +61,19 @@ func (p *performance) push(player *music.Player, event packet.Event) error {
 	if t == nil {
 		return player.Enqueue(0, event.Data)
 	}
-	// 同じ Mac から届く演奏開始時刻で新旧を区別し、終了した曲を再開しない。
-	if t.ID < p.timing.ID {
-		return music.ErrLate
-	}
-	if t.ID == p.timing.ID {
-		if t.BPM != p.timing.BPM || t.EndTick != p.timing.EndTick {
+	if t.Seq != 0 {
+		if p.melody == nil {
+			return errors.New("waiting for seq=0")
+		}
+		if t.BPM != p.bpm {
 			return music.ErrConflict
 		}
 		return p.melody.Push(t.Seq, t.Tick, event.Data)
 	}
-	m, err := music.NewMelody(t.BPM, t.EndTick)
+	// 曲末は送られない。最大開始tickに付点全音符と付点全休符の計12拍を
+	// 足した位置まで欠落区間を無音で進め、次のSeq=0でいつでも切り替える。
+	const latestEnd = math.MaxUint16 + 12*music.TicksPerBeat
+	m, err := music.NewMelody(t.BPM, latestEnd)
 	if err != nil {
 		return err
 	}
@@ -80,13 +83,13 @@ func (p *performance) push(player *music.Player, event packet.Event) error {
 	if err := player.SetMelody(m); err != nil {
 		return err
 	}
-	p.timing, p.melody = *t, m
+	p.bpm, p.melody = t.BPM, m
 	return nil
 }
 
 func printNote(event packet.Event) {
 	if t := event.Timing; t != nil {
-		fmt.Printf("BPM=%d seq=%d tick=%d/%d ", t.BPM, t.Seq, t.Tick, t.EndTick)
+		fmt.Printf("BPM=%d seq=%d tick=%d ", t.BPM, t.Seq, t.Tick)
 	}
 	fmt.Printf("Protocol: %d, Music Data: %+v\n", event.Protocol, event.Data)
 }
