@@ -27,6 +27,8 @@
       background: white;
       box-shadow: 0 14px 40px #142e350a;
     }
+    body.single { padding: 8px; }
+    .single main { padding: 16px; border-radius: 16px; }
     h2 {
       margin: 0 0 14px;
       display: flex;
@@ -53,7 +55,7 @@
         </svg>
         パケットの音
       </h2>
-      <audio controls preload="metadata" src="./audio.m4a" aria-labelledby="packet"></audio>
+      <audio controls preload="none" src="./audio.m4a" aria-labelledby="packet"></audio>
     </section>
     <section>
       <h2 id="jingle">
@@ -64,12 +66,21 @@
         </svg>
         ジングルベル
       </h2>
-      <audio controls preload="metadata" src="./jingle.m4a" aria-labelledby="jingle"></audio>
+      <audio controls preload="none" src="./jingle.m4a" aria-labelledby="jingle"></audio>
     </section>
   </main>
   <script>
+    const track = new URLSearchParams(location.search).get('track');
+    const heading = document.getElementById(track);
+    if (heading?.matches('main > section > h2')) {
+      document.body.classList.add('single');
+      document.title = heading.textContent.trim() + ' | go_network';
+      document.querySelector('main').replaceChildren(heading.closest('section'));
+    }
+
     const players = document.querySelectorAll('audio');
     for (const player of players) {
+      player.preload = 'metadata';
       player.addEventListener('play', () => {
         for (const other of players) {
           if (other !== player) other.pause();
