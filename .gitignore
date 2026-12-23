@@ -5,3 +5,4 @@
 .codex*
 
 *.json
+!/examples/jingle-bells2.json

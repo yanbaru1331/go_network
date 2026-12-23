@@ -1,0 +1,74 @@
+{
+  "version": 1,
+  "bpm": 144,
+  "events": [
+    {"note": "E4", "duration": "8.", "rest": "16", "dynamics": "f"},
+    {"note": "E4", "duration": "8.", "rest": "16"},
+    {"note": "E4", "duration": "4.", "rest": "8"},
+
+    {"note": "E4", "duration": "8.", "rest": "16", "dynamics": "f"},
+    {"note": "E4", "duration": "8.", "rest": "16"},
+    {"note": "E4", "duration": "4.", "rest": "8"},
+
+    {"note": "E4", "duration": "8.", "rest": "16"},
+    {"note": "G4", "duration": "8.", "rest": "16"},
+    {"note": "C4", "duration": "4"},
+    {"note": "D4", "duration": "4"},
+
+    {"note": "E4", "duration": "2", "rest": "4"},
+    {"note": "G5", "duration": "8", "rest": "8", "dynamics": "p"},
+
+    {"note": "F4", "duration": "8.", "rest": "16", "dynamics": "f"},
+    {"note": "F4", "duration": "8.", "rest": "16"},
+    {"note": "F4", "duration": "8.", "rest": "16"},
+    {"note": "F4", "duration": "8.", "rest": "16"},
+
+    {"note": "F4", "duration": "8.", "rest": "16"},
+    {"note": "E4", "duration": "8.", "rest": "16"},
+    {"note": "E4", "duration": "8.", "rest": "16"},
+    {"note": "E4", "duration": "8"},
+    {"note": "E4", "duration": "8"},
+
+    {"note": "E4", "duration": "8.", "rest": "16"},
+    {"note": "D4", "duration": "8.", "rest": "16"},
+    {"note": "D4", "duration": "4"},
+    {"note": "E4", "duration": "8.", "rest": "16"},
+
+    {"note": "D4", "duration": "4.", "rest": "8"},
+    {"note": "G4", "duration": "4.", "rest": "8", "dynamics": "f"},
+
+    {"note": "E5", "duration": "8.", "rest": "16"},
+    {"note": "E5", "duration": "8.", "rest": "16", "dynamics": "mp"},
+    {"note": "E5", "duration": "4.", "rest": "8"},
+
+    {"note": "E5", "duration": "8.", "rest": "16"},
+    {"note": "E5", "duration": "8.", "rest": "16", "dynamics": "mp"},
+    {"note": "E5", "duration": "4.", "rest": "8"},
+
+    {"note": "E5", "duration": "8.", "rest": "16"},
+    {"note": "G5", "duration": "8.", "rest": "16"},
+    {"note": "C5", "duration": "4"},
+    {"note": "D5", "duration": "4"},
+
+    {"note": "E5", "duration": "2", "rest": "4"},
+    {"note": "G4", "duration": "8", "rest": "8", "dynamics": "p"},
+
+    {"note": "F5", "duration": "8.", "rest": "16"},
+    {"note": "F5", "duration": "8.", "rest": "16", "dynamics": "mp"},
+    {"note": "F5", "duration": "8.", "rest": "16"},
+    {"note": "F5", "duration": "8.", "rest": "16", "dynamics": "mp"},
+
+    {"note": "F5", "duration": "8.", "rest": "16"},
+    {"note": "E5", "duration": "8.", "rest": "16"},
+    {"note": "E5", "duration": "8.", "rest": "16"},
+    {"note": "E5", "duration": "8", "dynamics": "mp"},
+    {"note": "E5", "duration": "8", "dynamics": "mp"},
+
+    {"note": "G5", "duration": "8.", "rest": "16"},
+    {"note": "G5", "duration": "8.", "rest": "16"},
+    {"note": "F5", "duration": "4"},
+    {"note": "D5", "duration": "8.", "rest": "16"},
+
+    {"note": "C5", "duration": "2", "rest": "2"}
+  ]
+}

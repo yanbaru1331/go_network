@@ -16,7 +16,12 @@ import (
 	"go_network/internal/packet"
 )
 
-func run(ctx context.Context, device string, play, traffic bool) error {
+type trafficOptions struct {
+	enabled bool
+	muted   bool
+}
+
+func run(ctx context.Context, device string, play bool, traffic trafficOptions) error {
 	if !play {
 		return receive(ctx, device, traffic, nil)
 	}
@@ -41,11 +46,11 @@ func run(ctx context.Context, device string, play, traffic bool) error {
 	return playErr
 }
 
-func receive(ctx context.Context, device string, traffic bool, player *music.Player) error {
-	var current performance
+func receive(ctx context.Context, device string, traffic trafficOptions, player *music.Player) error {
+	current := performance{muteTraffic: traffic.muted}
 	var limiter trafficLimiter
 	return packet.Receive(ctx, device, func(event packet.Event) error {
-		if event.FromTraffic && (!traffic || !limiter.allow(event.Protocol, time.Now())) {
+		if event.FromTraffic && (!traffic.enabled || !limiter.allow(event.Protocol, time.Now())) {
 			return nil
 		}
 		if player != nil {
@@ -71,12 +76,16 @@ func (next *trafficLimiter) allow(protocol byte, now time.Time) bool {
 }
 
 type performance struct {
-	bpm    int
-	melody *music.Melody
+	muteTraffic bool
+	bpm         int
+	melody      *music.Melody
 }
 
 func (p *performance) push(player *music.Player, event packet.Event) error {
 	if event.FromTraffic {
+		if p.muteTraffic {
+			return nil
+		}
 		// 0 は sender の単音用。通常通信は音名ごとに別トラックで鳴らす。
 		return player.Enqueue(1+int(event.Data.Pitch), event.Data)
 	}
@@ -126,7 +135,9 @@ func main() {
 		defaultDevice = "lo0"
 	}
 	device := flag.String("iface", defaultDevice, "受信するネットワークインターフェース名 (例: eth0, en0)")
-	traffic := flag.Bool("traffic", true, "IPv4 オプションのない通常通信も音にする")
+	var traffic trafficOptions
+	flag.BoolVar(&traffic.enabled, "traffic", true, "IPv4 オプションのない通常通信もログと再生の対象にする")
+	flag.BoolVar(&traffic.muted, "mute-traffic", false, "IPv4 オプションのない通常通信のログを残して音だけを消す")
 	play := flag.Bool("play", runtime.GOOS == "darwin", "受信した音符を再生する")
 	flag.Parse()
 	if *device == "" || flag.NArg() != 0 {
@@ -134,7 +145,7 @@ func main() {
 	}
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt)
 	defer stop()
-	if err := run(ctx, *device, *play, *traffic); err != nil && !errors.Is(err, context.Canceled) {
+	if err := run(ctx, *device, *play, traffic); err != nil && !errors.Is(err, context.Canceled) {
 		log.Fatal(err)
 	}
 }

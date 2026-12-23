@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>パケットの音を聴く | go_network</title>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      min-height: 100svh;
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      place-items: center;
+      padding: 16px;
+      background: #eff5f4;
+      color: #142e35;
+      font-family: system-ui, sans-serif;
+    }
+    main {
+      width: min(100%, 540px);
+      min-width: 0;
+      padding: clamp(20px, 6vw, 40px);
+      border: 1px solid #d8e4e2;
+      border-radius: 24px;
+      background: white;
+      box-shadow: 0 14px 40px #142e350a;
+    }
+    h2 {
+      margin: 0 0 14px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      color: #007567;
+      font: bold 15px ui-monospace, monospace;
+    }
+    section + section {
+      margin-top: 24px;
+      padding-top: 24px;
+      border-top: 1px solid #d8e4e2;
+    }
+    audio { display: block; width: 100%; }
+  </style>
+</head>
+<body>
+  <main>
+    <section>
+      <h2 id="packet">
+        <svg width="30" height="28" viewBox="0 0 30 28" aria-hidden="true">
+          <path d="M3 12v4 M9 6v16 M15 2v24 M21 9v10 M27 12v4"
+                fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"/>
+        </svg>
+        パケットの音
+      </h2>
+      <audio controls preload="metadata" src="./audio.m4a" aria-labelledby="packet"></audio>
+    </section>
+    <section>
+      <h2 id="jingle">
+        <svg width="30" height="28" viewBox="0 0 30 28" aria-hidden="true" fill="currentColor">
+          <path d="M8 22V6l17-4v17h-3V8L11 11v11z"/>
+          <ellipse cx="6.5" cy="22" rx="4.5" ry="3.5"/>
+          <ellipse cx="20.5" cy="19" rx="4.5" ry="3.5"/>
+        </svg>
+        ジングルベル
+      </h2>
+      <audio controls preload="metadata" src="./jingle.m4a" aria-labelledby="jingle"></audio>
+    </section>
+  </main>
+  <script>
+    const players = document.querySelectorAll('audio');
+    for (const player of players) {
+      player.addEventListener('play', () => {
+        for (const other of players) {
+          if (other !== player) other.pause();
+        }
+      });
+    }
+  </script>
+</body>
+</html>

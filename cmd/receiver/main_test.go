@@ -23,6 +23,33 @@ func TestTrafficLimiter(t *testing.T) {
 	}
 }
 
+func TestMuteTraffic(t *testing.T) {
+	player, err := music.NewPlayer(120)
+	if err != nil {
+		t.Fatal(err)
+	}
+	// 入力を締め切り、再生キューへの追加を試みた場合だけ ErrFinished を受け取る。
+	player.Finish()
+	note := music.Data{Pitch: music.Do, Octave: 4, NoteDuration: music.Sixteenth}
+	event := packet.Event{Data: note, FromTraffic: true}
+	var p performance
+	if err := p.push(player, event); !errors.Is(err, music.ErrFinished) {
+		t.Fatalf("default traffic playback: %v", err)
+	}
+	p.muteTraffic = true
+	if err := p.push(player, event); err != nil {
+		t.Fatalf("muted traffic reached player: %v", err)
+	}
+	event.FromTraffic = false
+	if err := p.push(player, event); !errors.Is(err, music.ErrFinished) {
+		t.Fatalf("single note playback: %v", err)
+	}
+	event.Timing = &packet.Timing{BPM: 120}
+	if err := p.push(player, event); !errors.Is(err, music.ErrFinished) {
+		t.Fatalf("score playback: %v", err)
+	}
+}
+
 func TestSeqZeroStartsPerformance(t *testing.T) {
 	player, err := music.NewPlayer(120)
 	if err != nil {
